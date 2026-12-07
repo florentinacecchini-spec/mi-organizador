@@ -217,7 +217,7 @@ function mk(uid){const p=path=>['u',uid,...path.split('/')];
 let res;window.FB={ready:new Promise(r=>res=r),out:()=>signOut(auth).then(()=>location.reload())};
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 document.getElementById('gBtn').onclick=async()=>{const pr=new GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account',login_hint:OWNER});
-  try{if(standalone)await signInWithRedirect(auth,pr);else await signInWithPopup(auth,pr)}catch(e){if(e&&/popup/.test(e.code||''))signInWithRedirect(auth,pr);else document.getElementById('lErr').textContent='No se pudo entrar. Probá de nuevo.'}};
+  try{await signInWithPopup(auth,pr)}catch(e){if(e&&/popup/.test(e.code||''))signInWithRedirect(auth,pr);else document.getElementById('lErr').textContent='No se pudo entrar. Probá de nuevo.'}};
 getRedirectResult(auth).catch(()=>{});
 onAuthStateChanged(auth,u=>{if(!u)return;
   if((u.email||'').toLowerCase()!==OWNER){document.getElementById('lErr').textContent='Esta app es solo para '+OWNER+'.';signOut(auth);return}
@@ -468,7 +468,7 @@ let nt=null;$('notas').oninput=()=>{data.notas=$('notas').value;$('nH').textCont
 let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(view==='mes')renderCal()},150)});
 
 calcCycle();render();
-(async()=>{db=await window.FB.ready;
+(async()=>{while(!window.FB)await new Promise(r=>setTimeout(r,50));db=await window.FB.ready;
   if(!db){local=true;$('status').textContent='Modo sin conexión: lo que anotes queda solo en este dispositivo.';try{rec=JSON.parse(localStorage.getItem('org-rec')||'[]')}catch(e){}try{const c=JSON.parse(localStorage.getItem('org-ciclo')||'null');if(c)cyc=Object.assign(cyc,c)}catch(e){}calcCycle()}
   else{db.doc('meta/colores').onSnapshot(s=>{COLX=s.exists&&s.data().porTitulo&&typeof s.data().porTitulo==='object'?s.data().porTitulo:{};render()},()=>{});recRef=db.doc('recurrentes/lista');recRef.onSnapshot(s=>{rec=s.exists&&Array.isArray(s.data().items)?s.data().items:[];render()},()=>{});cref=db.doc('ciclo/datos');cref.onSnapshot(s=>{if(s.exists){const d=s.data();cyc={inicios:Array.isArray(d.inicios)?d.inicios.filter(x=>typeof x==='string'):[],dur:+d.dur||5,len:+d.len||28}}calcCycle();render()},()=>{})}
   open()})();
